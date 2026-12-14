@@ -13,7 +13,7 @@ namespace Soenneker.Kiota.BearerAuthenticationProvider;
 /// </summary>
 public sealed class BearerAuthenticationProvider : IAuthenticationProvider
 {
-    private readonly string _apiKey;
+    private readonly string _authorization;
     private readonly AllowedHostsValidator _allowedHostsValidator;
     private readonly bool _allowInsecureHttp;
 
@@ -35,7 +35,7 @@ public sealed class BearerAuthenticationProvider : IAuthenticationProvider
         if (hosts.Length == 0)
             throw new InvalidOperationException("At least one allowed host is required.");
 
-        _apiKey = apiKey;
+        _authorization = $"Bearer {apiKey}";
         _allowedHostsValidator = new AllowedHostsValidator(hosts);
         _allowInsecureHttp = allowInsecureHttp;
     }
@@ -59,7 +59,7 @@ public sealed class BearerAuthenticationProvider : IAuthenticationProvider
         if (!transportAllowed || !_allowedHostsValidator.IsUrlHostValid(uri))
             return Task.CompletedTask;
 
-        request.Headers.Add("Authorization", $"Bearer {_apiKey}");
+        request.Headers.Add("Authorization", _authorization);
         return Task.CompletedTask;
     }
 }
