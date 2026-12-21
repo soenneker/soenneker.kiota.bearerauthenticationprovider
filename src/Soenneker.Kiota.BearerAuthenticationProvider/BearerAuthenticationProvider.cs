@@ -31,11 +31,13 @@ public sealed class BearerAuthenticationProvider : IAuthenticationProvider
         if (string.IsNullOrWhiteSpace(apiKey))
             throw new InvalidOperationException("A bearer token is required.");
 
-        string[] hosts = allowedHosts?.Where(static host => !string.IsNullOrWhiteSpace(host)).ToArray() ?? [];
+        string[] hosts = allowedHosts is string[] single && single is [string onlyHost] && !string.IsNullOrWhiteSpace(onlyHost)
+            ? [onlyHost]
+            : allowedHosts?.Where(static host => !string.IsNullOrWhiteSpace(host)).ToArray() ?? [];
         if (hosts.Length == 0)
             throw new InvalidOperationException("At least one allowed host is required.");
 
-        _authorization = $"Bearer {apiKey}";
+        _authorization = "Bearer " + apiKey;
         _allowedHostsValidator = new AllowedHostsValidator(hosts);
         _allowInsecureHttp = allowInsecureHttp;
     }
@@ -59,7 +61,7 @@ public sealed class BearerAuthenticationProvider : IAuthenticationProvider
         if (!transportAllowed || !_allowedHostsValidator.IsUrlHostValid(uri))
             return Task.CompletedTask;
 
-        request.Headers.Add("Authorization", _authorization);
+        request.Headers.TryAdd("Authorization", _authorization);
         return Task.CompletedTask;
     }
 }

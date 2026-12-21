@@ -15,9 +15,21 @@ public class BearerAuthenticationProviderTests : HostedUnitTest
     }
 
     [Test]
-    public void Default()
+    public async ValueTask Repeated_authentication_replaces_stale_headers_and_keeps_original_hosts(CancellationToken cancellationToken)
     {
+        string[] hosts = ["api.example.com"];
+        var provider = new BearerAuthenticationProvider("test", hosts);
+        hosts[0] = "other.example.com";
+        var request = new RequestInformation { URI = new System.Uri("https://api.example.com/path") };
+        request.Headers.Add("Authorization", "stale");
 
+        await provider.AuthenticateRequestAsync(request, cancellationToken: cancellationToken);
+        await provider.AuthenticateRequestAsync(request, cancellationToken: cancellationToken);
+        await Assert.That(request.Headers["Authorization"].Single()).IsEqualTo("Bearer test");
+
+        request.URI = new System.Uri("https://other.example.com/path");
+        await provider.AuthenticateRequestAsync(request, cancellationToken: cancellationToken);
+        await Assert.That(request.Headers.ContainsKey("Authorization")).IsFalse();
     }
 
     [Test]
