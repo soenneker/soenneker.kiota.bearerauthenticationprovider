@@ -18,15 +18,8 @@ public sealed class BearerAuthenticationProvider : IAuthenticationProvider
     private readonly bool _allowInsecureHttp;
 
     /// <summary>Creates a provider that authenticates HTTPS requests to one host.</summary>
-    public BearerAuthenticationProvider(string apiKey, string allowedHost)
+    public BearerAuthenticationProvider(string apiKey, string allowedHost) : this(apiKey, new[] { allowedHost })
     {
-        if (string.IsNullOrWhiteSpace(apiKey))
-            throw new InvalidOperationException("A bearer token is required.");
-        if (string.IsNullOrWhiteSpace(allowedHost))
-            throw new InvalidOperationException("At least one allowed host is required.");
-
-        _authorization = "Bearer " + apiKey;
-        _allowedHostsValidator = new AllowedHostsValidator(new[] { allowedHost });
     }
 
     /// <summary>Creates a provider restricted to the supplied hosts.</summary>
@@ -38,35 +31,15 @@ public sealed class BearerAuthenticationProvider : IAuthenticationProvider
         if (string.IsNullOrWhiteSpace(apiKey))
             throw new InvalidOperationException("A bearer token is required.");
 
-        string[] hosts = allowedHosts is string[] array
-            ? CopyHosts(array)
+        string[] hosts = allowedHosts is string[] single && single is [string onlyHost] && !string.IsNullOrWhiteSpace(onlyHost)
+            ? [onlyHost]
             : allowedHosts?.Where(static host => !string.IsNullOrWhiteSpace(host)).ToArray() ?? [];
-
         if (hosts.Length == 0)
             throw new InvalidOperationException("At least one allowed host is required.");
 
         _authorization = "Bearer " + apiKey;
         _allowedHostsValidator = new AllowedHostsValidator(hosts);
         _allowInsecureHttp = allowInsecureHttp;
-    }
-
-    private static string[] CopyHosts(string[] hosts)
-    {
-        if (hosts is [var onlyHost])
-            return string.IsNullOrWhiteSpace(onlyHost) ? [] : [onlyHost];
-
-        var copy = new string[hosts.Length];
-        int count = 0;
-        foreach (string host in hosts)
-        {
-            if (!string.IsNullOrWhiteSpace(host))
-                copy[count++] = host;
-        }
-
-        if (count != copy.Length)
-            Array.Resize(ref copy, count);
-
-        return copy;
     }
 
     /// <summary>
